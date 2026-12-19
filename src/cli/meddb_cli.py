@@ -4,14 +4,14 @@
 [metadata]
 name: meddb_cli.py
 title: tw-med-db (GOV-A18 衛福部) 大一統 CLI 工具鏈與總指揮官
-description: 符合 CLI Governance Spec v2.4 (Pipeline-Native, Token-Saving, Clean JSON, Master-Sub Router & Structured Logging) 之大一統醫療資料大腦 CLI 指令入口。
+description: 符合 CLI Governance Spec v2.6 (Pipeline-Native, Token-Saving, Clean JSON, Master-Sub Router & Structured Logging) 之大一統醫療資料大腦 CLI 指令入口。
 category: cli
 spec: scripts/specs/meddb_cli.spec.md
 manual: scripts/manuals/meddb_cli.md
 bman: events/TDHI_haba/med-db-in/tw-med-db/book/00_toc.md
 seman: events/TDHI_haba/med-db-in/sys_eng
 dependencies: typer, sqlite3
-cgs_version: 2.4
+cgs_version: 2.6
 traceability: [SPC-009], [REQ-007]
 """
 
@@ -106,6 +106,16 @@ app.command("price-history")(price_history_cmd)
 app.command("procedure")(procedure_cmd)
 app.command("drug")(drug_detail_cmd)
 
+
+@app.command(
+    "h35",
+    context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
+)
+def h35_proxy(ctx: typer.Context):
+    """[H35 獨立庫 db/ltc.db] 長照與居家醫療統計模組 (代理轉發至 modules.h35_ltc_stats_db.cli)"""
+    from modules.h35_ltc_stats_db.cli import main as h35_main
+    raise typer.Exit(code=h35_main(list(ctx.args)))
+
 @app.command("version")
 def version():
     """[CGS v2.1] 顯示版本與 CGS 規範資訊"""
@@ -137,6 +147,7 @@ def schema():
             "substitutes": "智慧型兩階段同成分平價替代藥物檢索 (快捷別名至 h10/m01)",
             "price-history": "查詢指定藥品之歷年健保價調降趨勢與歷史紀錄 (快捷別名至 h10/m01)",
             "procedure": "健保醫療服務處置與手術碼檢索 (快捷別名至 h22/m07)",
+            "h35": "H35 (獨立庫 db/ltc.db - 長照與居家醫療統計)",
             "version": "顯示版本與 CGS 規範資訊",
             "manual": "顯示或開啟使用說明手冊",
             "schema": "輸出自我描述 JSON Schema"
@@ -144,7 +155,7 @@ def schema():
         "pillars": {
             "pillar1_tfda": ["h10 (m01)", "h11 (m02)", "h12 (m03)", "h13 (m04)", "h14 (m13)"],
             "pillar2_nhi": ["h20 (m05)", "h21 (m06)", "h22 (m07)", "h23 (m15)"],
-            "pillar3_public_health": ["h30 (m08)", "h31 (m09)", "h32 (m10)", "h33 (m11)", "h34 (m14)"],
+            "pillar3_public_health": ["h30 (m08)", "h31 (m09)", "h32 (m10)", "h33 (m11)", "h34 (m14)", "h35 (ltc.db)"],
             "pillar4_interop": ["h40 (m12)", "h41 (m16)", "h42 (m54)", "h50 (m50)", "h51 (m51)", "h52 (m52)", "h53 (m53)", "h54 (m55)", "h55 (m56)"]
         }
     }

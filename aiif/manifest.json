@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "project_id": "tw-med-db",
+  "project_name": "台灣醫療資料庫 (tw-med-db)",
+  "cgs_version": "2.6",
+  "entry_cli": "python src/cli/meddb_cli.py",
+  "tools": [
+    {
+      "name": "meddb_cli.py",
+      "script_path": "src/cli/meddb_cli.py",
+      "description": "tw-med-db (衛福部醫療資料) 大一統 CLI 工具鏈與總指揮官 (CGS v2.6)。",
+      "commands": [
+        "version",
+        "status",
+        "search"
+      ],
+      "standard_cmd": "python src/cli/meddb_cli.py --help",
+      "ai_guidance": "查詢台灣醫療與健保資料時使用 `python src/cli/meddb_cli.py --help` 檢視子命令。"
+    },
+    {
+      "name": "med_scope.py",
+      "script_path": "src/cli/med_scope.py",
+      "description": "台灣醫療資料庫 (tw-med-db) 6-Tab 終端互動瞄準鏡 (CGS v2.6)，支援 --tab 與 --snapshot。",
+      "commands": [
+        "tui",
+        "version"
+      ],
+      "standard_cmd": "python src/cli/med_scope.py --tab 0 --snapshot",
+      "ai_guidance": "互動探索或快速檢視醫療資料庫水位時使用 `python src/cli/med_scope.py --tab 0 --snapshot`。"
+    }
+  ]
+}
