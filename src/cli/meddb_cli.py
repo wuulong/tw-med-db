@@ -23,6 +23,15 @@ from typing import Optional
 from datetime import datetime
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+
+_hacp_dir = os.environ.get("HACP_DATA_DIR")
+if _hacp_dir and "--db" not in sys.argv and "-d" not in sys.argv:
+    _hacp_db = os.path.join(_hacp_dir, "med.db")
+    if os.path.exists(_hacp_db) and len(sys.argv) > 1 and not sys.argv[1].startswith("-"):
+        sys.argv.extend(["--db", _hacp_db])
 PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "../.."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
