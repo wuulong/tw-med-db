@@ -204,3 +204,22 @@ SELECT
 FROM ltc_cms_service_stats
 WHERE target_group = 'ALL'
 GROUP BY year_ad, city, cms_level, service_code;
+
+-- 9. 臺北市長期照顧十年計畫服務個案人數表 (來源: data.taipei)
+CREATE TABLE IF NOT EXISTS ltc_taipei_cms_service_stats (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    year_roc INTEGER NOT NULL,
+    year_ad INTEGER NOT NULL,
+    cms_level TEXT NOT NULL,             -- '總計' | '第1級'~'第8級' | '未知' 等
+    gender TEXT NOT NULL,                -- '總計' | '男' | '女'
+    home_care_users INTEGER DEFAULT 0,   -- 居家服務[人]
+    day_care_users INTEGER DEFAULT 0,    -- 日間照顧[人]
+    family_care_users INTEGER DEFAULT 0, -- 家庭托顧[人]
+    meal_delivery_users INTEGER DEFAULT 0, -- 營養餐飲服務[人]
+    transport_users INTEGER DEFAULT 0,   -- 交通接送服務[人]
+    source_file TEXT,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(year_roc, cms_level, gender)
+);
+
+CREATE INDEX IF NOT EXISTS idx_h35_tpe_cms ON ltc_taipei_cms_service_stats(year_roc, cms_level, gender);

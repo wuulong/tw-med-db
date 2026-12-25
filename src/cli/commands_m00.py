@@ -78,6 +78,7 @@ def status(
             typer.echo(f"  📦 [{r['module_id']}] {r['module_name']} | 資料表: {r['table_name']} | 筆數: {r['record_count']} | 更新時間: {r['last_updated']}")
     
     typer.echo("-" * 85)
+    typer.echo("  📦 [H35] H35 (獨立庫 db/ltc.db - 長照與居家醫療統計) | 入口: meddb_cli.py h35 --help")
     typer.echo(f"🌐 [v_med_global_drugs] 全域藥品查詢視圖可查筆數: {total_drugs} 筆")
     typer.echo("=" * 85)
 
@@ -178,6 +179,8 @@ def search_global(
         else:
             if not rows:
                 typer.echo(f"🔍 [M00 大一統搜尋] 查無全域跨庫匹配紀錄: '{q}'")
+                if any(kw in q for kw in ("長照", "長期照顧", "居家服務", "居家醫療", "喘息", "CMS")):
+                    typer.echo("💡 提示：長照與居家醫療統計資料位於獨立庫 db/ltc.db，請改用 `meddb_cli.py h35` 模組查詢（例如：`meddb_cli.py h35 code-mix -j` 或 `taipei-cms -j`）。")
                 continue
 
             type_icons = {

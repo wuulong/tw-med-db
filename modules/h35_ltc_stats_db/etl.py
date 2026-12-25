@@ -570,3 +570,62 @@ def ingest_demographics_pdf(
             row_count=len(records),
         )
     return len(records)
+
+
+def ingest_taipei_cms_csv(
+    conn: sqlite3.Connection,
+    csv_path: Path,
+    source_id: str = "taipei_cms",
+) -> int:
+    """匯入 data.taipei《臺北市長期照顧十年計畫服務個案人數》CSV 至 ltc_taipei_cms_service_stats。"""
+    if not csv_path.exists():
+        raise FileNotFoundError(f"找不到 CSV 檔案: {csv_path}")
+
+    rows_to_insert: List[Tuple[Any, ...]] = []
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            raw_year = _parse_int(
+                row.get("年別") or row.get("年度") or row.get("year_roc") or row.get("year")
+            )
+            if raw_year is None:
+                continue
+            year_roc = raw_year - 1911 if raw_year > 1911 else raw_year
+            year_ad = year_roc + 1911
+            cms_level = (
+                row.get("長照需要等級") or row.get("CMS等級") or row.get("cms_level") or "未知"
+            ).strip()
+            gender = (row.get("性別") or row.get("gender") or "總計").strip()
+            home_care = _parse_int(row.get("居家服務[人]") or row.get("居家服務") or row.get("home_care_users")) or 0
+            day_care = _parse_int(row.get("日間照顧[人]") or row.get("日間照顧") or row.get("day_care_users")) or 0
+            family_care = _parse_int(row.get("家庭托顧[人]") or row.get("家庭托顧") or row.get("family_care_users")) or 0
+            meal_deliv = _parse_int(row.get("營養餐飲服務[人]") or row.get("營養餐飲服務") or row.get("meal_delivery_users")) or 0
+            transport = _parse_int(row.get("交通接送服務[人]") or row.get("交通接送服務") or row.get("transport_users")) or 0
+            rows_to_insert.append(
+                (year_roc, year_ad, cms_level, gender, home_care, day_care, family_care, meal_deliv, transport, csv_path.name)
+            )
+
+    file_md5 = compute_md5(csv_path)
+    with conn:
+        conn.execute("DELETE FROM ltc_taipei_cms_service_stats")
+        conn.executemany(
+            """
+            INSERT INTO ltc_taipei_cms_service_stats
+                (year_roc, year_ad, cms_level, gender, home_care_users, day_care_users,
+                 family_care_users, meal_delivery_users, transport_users, source_file)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            rows_to_insert,
+        )
+        _upsert_ingestion_meta(
+            conn,
+            source_id=source_id,
+            source_type="opendata_cli",
+            source_url="https://data.taipei/",
+            file_format="CSV",
+            file_md5=file_md5,
+            etl_script="etl.py:ingest_taipei_cms_csv",
+            target_table="ltc_taipei_cms_service_stats",
+            row_count=len(rows_to_insert),
+        )
+    return len(rows_to_insert)

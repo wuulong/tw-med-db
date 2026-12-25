@@ -21,6 +21,7 @@ from .etl import (
     ingest_demographics_pdf,
     ingest_homecare_providers,
     ingest_local_provider_counts,
+    ingest_taipei_cms_csv,
 )
 
 CITY_METRIC_SPECS = [
@@ -124,6 +125,36 @@ def cmd_code_mix(
             LIMIT ?
         """
         rows = conn.execute(sql, (year_roc, year_roc, target_city, target_city, limit)).fetchall()
+        _emit([dict(r) for r in rows], as_json)
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_taipei_cms(
+    db_path: Optional[str],
+    year_roc: Optional[int],
+    cms_level: Optional[str],
+    gender: Optional[str],
+    limit: int,
+    as_json: bool,
+) -> int:
+    conn = get_connection(db_path, read_only=True)
+    try:
+        sql = """
+            SELECT year_roc, cms_level, gender,
+                   home_care_users, day_care_users, family_care_users,
+                   meal_delivery_users, transport_users
+            FROM ltc_taipei_cms_service_stats
+            WHERE (? IS NULL OR year_roc = ?)
+              AND (? IS NULL OR cms_level = ?)
+              AND (? IS NULL OR gender = ?)
+            ORDER BY year_roc DESC, cms_level ASC, gender ASC
+            LIMIT ?
+        """
+        rows = conn.execute(
+            sql, (year_roc, year_roc, cms_level, cms_level, gender, gender, limit)
+        ).fetchall()
         _emit([dict(r) for r in rows], as_json)
         return 0
     finally:
@@ -338,6 +369,10 @@ def cmd_build(
             if fpath.exists():
                 summary[src_id] = ingest_city_metrics_pdf(conn, fpath, src_id, cat, mname, unit)
 
+        for tpe_csv in list(raw_dir.glob("*臺北市長期照顧十年計畫服務個案人數*.csv")) + list(raw_dir.glob("taipei_cms*.csv")):
+            summary["taipei_cms"] = ingest_taipei_cms_csv(conn, tpe_csv)
+            break
+
         _emit({"status": "ok", "ingested": summary}, as_json)
         return 0
     finally:
@@ -377,6 +412,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_mix.add_argument("--year", type=int, help="民國年 (例如 114)")
     p_mix.add_argument("--city", help="篩選縣市 (例如 全國 或 臺北市)")
     p_mix.add_argument("-n", "--limit", type=int, default=50)
+
+    p_tpe = sub.add_parser("taipei-cms", parents=[common], help="查詢臺北市長照 CMS 等級服務個案人數 (data.taipei)")
+    p_tpe.add_argument("--year", type=int, help="民國年 (例如 114)")
+    p_tpe.add_argument("--cms", help="篩選 CMS 等級 (例如 第2級, 總計)")
+    p_tpe.add_argument("--gender", help="篩選性別 (例如 總計, 男, 女)")
+    p_tpe.add_argument("-n", "--limit", type=int, default=50)
 
     p_trend = sub.add_parser("trend", parents=[common], help="查詢跨年度長照涵蓋率/人力/資源趨勢")
     p_trend.add_argument("--category", help="指標分類 (coverage, providers, pro_service, respite, workforce, claims)")
@@ -458,6 +499,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_linkage(db_path, med_db_path, args.city, args.limit, as_json)
     if args.command == "code-mix":
         return cmd_code_mix(db_path, args.year, args.city, args.limit, as_json)
+    if args.command == "taipei-cms":
+        return cmd_taipei_cms(db_path, args.year, args.cms, args.gender, args.limit, as_json)
     if args.command == "trend":
         return cmd_trend(db_path, args.category, args.city, args.limit, as_json)
     if args.command == "geocode":

@@ -81,5 +81,6 @@ ATTACH DATABASE 'file:/Volumes/D2024/data/med-db-in/db/med.db?mode=ro' AS med;
 
 ## 🏥 H35 長照與居家醫療獨立庫 (`db/ltc.db`) 接駁指引
 * **獨立實體庫**：高頻更新的長照統計與居家醫療團隊資料存放於 `db/ltc.db`（透過 `ATTACH med.db?mode=ro` 跨庫關聯）。
-* **標準 CLI 入口**：`python -m modules.h35_ltc_stats_db.cli <clinic|providers|code-mix|trend|linkage|geocode|audit> -j`
+* **標準 CLI 入口**：`python src/cli/meddb_cli.py h35 <clinic|providers|code-mix|taipei-cms|trend|linkage|geocode|audit> -j`（或直接 `python -m modules.h35_ltc_stats_db.cli ...`）。
+* **全國 vs 臺北市 CMS 統計差異**：全國 CMS 1～8 級 × A～G 碼請用 `code-mix --city 全國`；臺北市專屬 CMS 等級 × 性別 × 服務個案數（`ltc_taipei_cms_service_stats`）請用 `taipei-cms --year 114`。
 * **必讀資料邊界**：使用前請參閱 `modules/h35_ltc_stats_db/LIMITATIONS.md`。

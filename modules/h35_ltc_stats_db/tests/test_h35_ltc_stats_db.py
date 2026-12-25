@@ -19,6 +19,7 @@ from modules.h35_ltc_stats_db.etl import (
     extract_cms_ag_records_from_tables,
     ingest_homecare_providers,
     ingest_local_provider_counts,
+    ingest_taipei_cms_csv,
     verify_sum_conservation,
 )
 from modules.h35_ltc_stats_db.geocode import (
@@ -158,3 +159,26 @@ def test_geocode_persistence_and_nearby(tmp_path: Path):
     assert len(nearby_pharm) == 1
     assert nearby_pharm[0]["hosp_name"] == "大安社區藥局"
     conn.close()
+
+
+def test_ingest_taipei_cms_csv(tmp_path: Path, capsys):
+    db_file = tmp_path / "tpe_ltc.db"
+    csv_file = tmp_path / "taipei_cms.csv"
+    csv_file.write_text(
+        "年別,長照需要等級,性別,居家服務[人],日間照顧[人],家庭托顧[人],營養餐飲服務[人],交通接送服務[人]\n"
+        "114,第2級,總計,3200,450,12,180,900\n"
+        "114,第2級,男,1200,180,5,80,350\n",
+        encoding="utf-8",
+    )
+
+    conn = get_connection(db_file)
+    init_schema(conn)
+    count = ingest_taipei_cms_csv(conn, csv_file)
+    assert count == 2
+    conn.close()
+
+    assert cli_main(["--db", str(db_file), "taipei-cms", "--year", "114", "--gender", "總計", "-j"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert len(out) == 1
+    assert out[0]["cms_level"] == "第2級"
+    assert out[0]["home_care_users"] == 3200

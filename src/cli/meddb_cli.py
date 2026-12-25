@@ -15,6 +15,7 @@ cgs_version: 2.6
 traceability: [SPC-009], [REQ-007]
 """
 
+
 import os
 import sys
 import json
@@ -140,7 +141,10 @@ def version():
     print(json.dumps(ver_info, ensure_ascii=False, indent=2))
 
 @app.command("schema")
-def schema():
+def schema(
+    json_out: bool = typer.Option(False, "--json", "-j", help="以 JSON 格式輸出"),
+    db: Optional[str] = typer.Option(None, "--db", "-d", help="實體 SQLite 資料庫路徑"),
+):
     """[CGS v2.1] 輸出自我描述 JSON Schema 與 23 大子模組路由地圖"""
     schema_info = {
         "name": "meddb_cli.py",
